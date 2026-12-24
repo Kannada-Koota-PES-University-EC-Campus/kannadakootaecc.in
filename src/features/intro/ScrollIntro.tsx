@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { mountScrollWorld, type IntroSection } from "@/features/intro/scrollWorld";
-import { IntroSound } from "@/features/intro/introSound";
 
 // The intro film is cut into scenes (public/intro): scrolling scrubs through each one.
 // All Kannada text stays here as real HTML, never inside the video.
@@ -21,11 +20,6 @@ const SECTIONS: IntroSection[] = [
   },
 ];
 
-const SOUND_KEY = "kkc-intro-sound";
-// on unless the visitor turned it off before
-const readSound = () => { try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; } };
-const saveSound = (on: boolean) => { try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch { /* private mode */ } };
-
 const SKIP_KEY = "kkc-intro-skipped";
 const skippedThisVisit = () => { try { return sessionStorage.getItem(SKIP_KEY) === "1"; } catch { return false; } };
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -34,7 +28,7 @@ type Phase = "loading" | "ready" | "entered" | "skipped";
 
 /**
  * The film is a lot of video, so it is downloaded in full behind a loading screen first;
- * the visitor enters when it is ready (that click also lets the browser play the sounds),
+ * the visitor enters when it is ready,
  * or skips straight to the website. Visitors who prefer reduced motion never load the
  * videos (the film shows stills), so they go straight in.
  */
@@ -144,40 +138,6 @@ function IntroFilm({ clips }: { clips: Record<string, string> | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
-  const sound = useRef<IntroSound | null>(null);
-  const [soundOn, setSoundOn] = useState(readSound);
-
-  // A short sound plays at each scene change, on by default. It tries to start on the first scroll;
-  // most browsers only allow sound after a click, tap or key press, so it keeps trying on those too
-  // until the browser lets it play (the sound button's own click is handled by toggleSound).
-  useEffect(() => {
-    const s = new IntroSound();
-    sound.current = s;
-    const events = ["wheel", "scroll", "touchstart", "touchend", "pointerdown", "keydown"] as const;
-    const stop = () => events.forEach(e => window.removeEventListener(e, unlock, true));
-    function unlock(e: Event) {
-      if ((e.target as Element | null)?.closest?.(".scroll-intro-sound")) return;
-      if (!readSound()) return stop();
-      if (s.isRunning) return stop();
-      s.enable(false);
-    }
-    events.forEach(e => window.addEventListener(e, unlock, { capture: true, passive: true }));
-    return () => {
-      stop();
-      s.dispose();
-      sound.current = null;
-    };
-  }, []);
-
-  const toggleSound = () => {
-    const s = sound.current;
-    if (!s) return;
-    // shown as on but not started yet (no click so far): the visitor wants it off
-    const turnOn = !soundOn;
-    if (turnOn) s.enable(); else s.disable();
-    setSoundOn(turnOn);
-    saveSound(turnOn);
-  };
 
   // The navbar stays out of the way until the film ends: the intro slides up under it,
   // and the bar comes back once the home page reaches the top of the screen.
@@ -204,7 +164,7 @@ function IntroFilm({ clips }: { clips: Record<string, string> | null }) {
     const host = ref.current;
     if (!host) return;
     const sections = clips ? SECTIONS.map((x) => ({ ...x, clip: clips[x.clip] ?? x.clip })) : SECTIONS;
-    const unmount = mountScrollWorld(host, { sections, crossfade: 0.1, hint: "scroll to begin", onScene: (i, inView) => sound.current?.setScene(i, inView) });
+    const unmount = mountScrollWorld(host, { sections, crossfade: 0.1, hint: "scroll to begin" });
     // the engine renders plain links; send the site's own pages through the router
     const onClick = (e: MouseEvent) => {
       const link = (e.target as HTMLElement).closest("a");
@@ -218,11 +178,8 @@ function IntroFilm({ clips }: { clips: Record<string, string> | null }) {
   }, [navigate, clips]);
 
   return <section ref={sectionRef} className="scroll-intro" aria-label="Kannada Koota: a short scroll-through film">
-    {/* the buttons ride on a screen-tall sticky layer, so they leave together with the film */}
+    {/* the skip button rides on a screen-tall sticky layer, so it leaves together with the film */}
     <div className="scroll-intro-ui">
-      <button type="button" className={`scroll-intro-sound${soundOn ? " is-on" : ""}`} onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? "Turn the transition sounds off" : "Turn the transition sounds on"}>
-        {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}<span>{soundOn ? "ಧ್ವನಿ · SOUND ON" : "ಧ್ವನಿ · TURN SOUND ON"}</span>
-      </button>
       <a className="scroll-intro-skip" href="#home-start">SKIP INTRO <ArrowDown size={13} /></a>
     </div>
     <div ref={ref} />

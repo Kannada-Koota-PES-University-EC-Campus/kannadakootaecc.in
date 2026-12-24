@@ -6,8 +6,8 @@ import { ArrowRight, Play } from "lucide-react";
  * scene, and when the film ends the screen slides up to the home page. "Skip" at the bottom goes
  * there at any time. It plays once per visit.
  *
- * (The earlier scroll-scrubbed version is still in ScrollIntro.tsx: to go back to it, use
- * <ScrollIntro /> instead of <IntroVideo /> in IndexPage.tsx.)
+ * (Not in use now: the home page shows the scroll version, ScrollIntro.tsx. To go back to this one,
+ * use <IntroVideo /> instead of <ScrollIntro /> in IndexPage.tsx.)
  *
  * All Kannada text stays here as real HTML, never inside the video.
  */
