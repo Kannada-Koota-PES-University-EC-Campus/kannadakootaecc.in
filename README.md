@@ -66,13 +66,13 @@ Make sure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Kannada-Koota-PESU-EC/KKC-EC-PESU.git
+git clone https://github.com/Kannada-Koota-PES-University-EC-Campus/kannadakootaecc.in.git
 ```
 
 Navigate into the project directory:
 
 ```bash
-cd KKC-EC-PESU
+cd kannadakootaecc.in
 ```
 
 ### 2. Install Dependencies
@@ -145,7 +145,7 @@ npm run preview
 The project follows a feature-oriented architecture, keeping related components, pages, data, and services organized.
 
 ```text
-KKC-EC-PESU/
+kannadakootaecc.in/
 │
 ├── api/                    # API endpoints
 │
